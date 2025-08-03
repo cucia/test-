@@ -208,3 +208,8 @@ __marimo__/
 
 
 how_to_run.txt
+
+# Default ignored files
+/shelf/
+/workspace.xml
+.idea
