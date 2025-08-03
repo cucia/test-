@@ -37,6 +37,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'usermanagement',  # Custom app for user management,
+    'rest_framework',  # Django REST framework for API support
 ]
 
 MIDDLEWARE = [
