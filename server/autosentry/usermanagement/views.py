@@ -4,6 +4,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .serializers import RegisterSerializer, LoginSerializer
+from email_comms.mail_sender import EmailSender
 
 # Create your views here.
 # def home(request):
@@ -12,9 +13,18 @@ from .serializers import RegisterSerializer, LoginSerializer
 class RegisterView(APIView):
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
+        print(f"RegisterView received data: {request.data}")
         if serializer.is_valid():
             serializer.save()
-            return Response({"message": "User registered successfully"}, status=status.HTTP_201_CREATED)
+            username = serializer.validated_data['username']
+            user_email = serializer.validated_data['email']
+            print(f"User {username}registered with email: {user_email}")
+            email_sender = EmailSender(username)
+            registration_response = email_sender.send_registration_email(username, user_email)
+            return Response({
+                "message": "User registered successfully",
+                "email_status": registration_response
+            }, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class LoginView(APIView):
