@@ -1,5 +1,3 @@
-from tkinter.font import names
-
 from django.urls import path
 from .views import register, login_view, logout_view
 from .tests import protected_view
