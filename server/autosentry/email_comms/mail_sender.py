@@ -10,26 +10,10 @@ app_password = os.getenv("APP_PASSWORD")
 
 class EmailSender:
     def __init__(self, recipient: str):
-        self.sender = sender  # Your Gmail
-        self.password = app_password  # App password
+        load_dotenv()
+        self.sender = os.getenv("SENDER")  # Your Gmail
+        self.password = os.getenv("APP_PASSWORD")  # App password
         self.recipient = recipient
-        
-        print(f"EmailSender initialized with sender: {self.sender}, recipient: {self.recipient}")
-
-    def send_email(self):
-        msg = EmailMessage()
-        msg.set_content("Buon giorno, Io parli bene Italiano")
-        msg['Subject'] = "Duolingo"
-        msg['From'] = self.sender
-        msg['To'] = self.recipient
-
-        try:
-            with smtplib.SMTP_SSL('smtp.gmail.com', 465) as s:  # Use SSL
-                s.login(self.sender, self.password)
-                s.send_message(msg)
-            return {"status": "Email sent successfully"}
-        except Exception as e:
-            return {"status": f"Failed: {str(e)}"}
 
     # send registration email
     def send_registration_email(self, username, user_email: str):

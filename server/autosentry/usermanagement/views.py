@@ -1,6 +1,10 @@
 import json
+from http.client import responses
+
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
+from sqlalchemy.sql.operators import from_
+
 from .serializers import UserSerializer
 import smtplib
 from dotenv import load_dotenv
@@ -9,32 +13,9 @@ from email.message import EmailMessage
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.sessions.models import Session
 
-class EmailSender:
-    def __init__(self, recipient: str):
-        load_dotenv()
-        self.sender = os.getenv("SENDER")  # Your Gmail
-        self.password = os.getenv("APP_PASSWORD")  # App password
-        self.recipient = recipient
 
-    # send registration email
-    def send_registration_email(self, username, user_email: str):
-        print(f"Preparing to send registration email to {user_email}")
-        msg = EmailMessage()
-        msg['Subject'] = "Welcome to AutoSentry"
-        msg['From'] = self.sender
-        msg['To'] = user_email
-        msg.set_content(f"Dear {username}, welcome to AutoSentry! We are excited to have you on board.")
-        print(f"Sending registration email to {username} at {user_email}")
-        try:
-            with smtplib.SMTP_SSL('smtp.gmail.com', 465) as s:  # Use SSL
-                s.login(self.sender, self.password)
-                s.send_message(msg)
-            print(f"Registration email sent to {username} at {user_email}")
-            return {"status": "Registration email sent successfully"}
-        except Exception as e:
-            print(f"Failed to send registration email: {str(e)}")
-            return {"status": f"Failed to send registration email: {str(e)}"}
-
+from vulnerability_scan.zap import zap_scan
+from email_comms.mail_sender import EmailSender
 @csrf_exempt
 def register(request):
     if request.method == 'POST':
@@ -81,3 +62,24 @@ def logout_view(request):
         logout(request)
         return JsonResponse({"success": "Logout successful"},status=200)
     return JsonResponse({'error':'Bad request'},status=400)
+
+@csrf_exempt
+def scan_with_zap(request):
+    if auth_check(request):
+        if request.method=='POST':
+            data = json.loads(request.body)
+            url=data.get('url')
+            print(f"-----\n------{url}------------\n--------")
+            response = zap_scan(url)
+            return JsonResponse({'result':response},status=200)
+        return JsonResponse({'error':'Bad request'},status=400)
+    return JsonResponse({'error': 'User is NOT authenticated'}, status=403)
+
+
+def auth_check(request):
+    if request.user.is_authenticated:
+        print(f'User is authenticated')
+        return True
+    else:
+        print(f'User is NOT authenticated')
+        return False
