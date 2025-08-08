@@ -1,6 +1,7 @@
 import json
 from http.client import responses
 
+from Demos.win32ts_logoff_disconnected import username
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from sqlalchemy.sql.operators import from_
@@ -70,7 +71,7 @@ def scan_with_zap(request):
             data = json.loads(request.body)
             url=data.get('url')
             print(f"-----\n------{url}------------\n--------")
-            response = zap_scan(url)
+            response = zap_scan(request,url)
             return JsonResponse({'result':response},status=200)
         return JsonResponse({'error':'Bad request'},status=400)
     return JsonResponse({'error': 'User is NOT authenticated'}, status=403)
@@ -78,7 +79,9 @@ def scan_with_zap(request):
 
 def auth_check(request):
     if request.user.is_authenticated:
+        user = request.user
         print(f'User is authenticated')
+        print(f'{user.username}')
         return True
     else:
         print(f'User is NOT authenticated')
