@@ -20,5 +20,7 @@ from django.urls import path, include
 urlpatterns = [
     path('admin/', admin.site.urls),
     # path('', include('usermanagement.urls')),
-     path('api/auth/', include('usermanagement.urls')),
+    path('api/auth/', include('usermanagement.urls')),
+    # Add domain clone detection URLs
+    path('api/domain-clone-detection/', include('domain_clone_detection.urls')),
 ]

@@ -40,26 +40,17 @@ class EmailSender:
             print(f"Failed to send registration email: {str(e)}")
             return {"status": f"Failed to send registration email: {str(e)}"}
 
-    def send_csv_scan_report(self, username, user_email, scan_url, filename):
+    def send_csv_scan_report(self, username, user_email, scan_url, csv_file, pdf_file):
         print("inside send_csv_scan_report")
-        # Create a multipart message
         msg = MIMEMultipart()
         body_part = MIMEText(f"Dear {username}, your scan report for {scan_url} is ready", 'plain')
         msg['Subject'] = 'Scan report'
         msg['From'] = self.sender
         msg['To'] = user_email
-        # msg.set_content(f"Dear {username}, your scan report for {scan_url} is ready")
-        # Add body to email
         msg.attach(body_part)
-        # open and read the CSV file in binary
-        with open(filename, 'rb') as file:
-            # Attach the file with filename to the email
-            msg.attach(MIMEApplication(file.read(), Name=filename))
-        # Create SMTP object    smtp_obj = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
-        # Login to the server    smtp_obj.login(SMTP_USERNAME, SMTP_PASSWORD)
-        # Convert the message to a string and send it
-        # smtp_obj.sendmail(msg['From'], msg['To'], msg.as_string())
-        # smtp_obj.quit()\
+        with open(csv_file, 'rb') as file_csv, open(pdf_file, 'rb') as file_pdf:
+            msg.attach(MIMEApplication(file_csv.read(), Name=csv_file))
+            msg.attach(MIMEApplication(file_pdf.read(), Name=pdf_file))
         try:
             with smtplib.SMTP_SSL('smtp.gmail.com', 465) as s:  # Use SSL
                 s.login(self.sender, self.password)

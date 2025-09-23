@@ -9,6 +9,12 @@ from django.http import HttpResponse
 from dotenv import load_dotenv
 import tempfile
 
+import time
+from reportlab.lib.pagesizes import A4
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib import colors
+
 load_dotenv()
 
 import os
@@ -31,11 +37,11 @@ def flatten_dict(d, parent_key='', sep='.'):
             items.append((new_key, v))
     return dict(items)
 
-def json_to_csv(request, data):
+def json_to_csv(request, data,output_dir="./scan_reports"):
     print('in json_to_csv')
-
+    username = request.user.username
     current_time = datetime.datetime.now().strftime('%Y%m%d%H%M%S')
-    filename = f'{request.user.username}_{current_time}.csv'
+    filename = f'{output_dir}/{username}_{current_time}.csv'
 
     if not data:
         print("No data provided.")
@@ -62,36 +68,63 @@ def json_to_csv(request, data):
 
 
 
-# def store_in_temp_file(data):
-#     with tempfile.NamedTemporaryFile(delete=False, suffix=".csv", dir="/secure/storage") as tmp:
-#         tmp.write(data)
-#         file_path = tmp.name
+# /////////////////////////////////////////////////////////////////////////////////////////
 
-# def json_to_csv(request,data):
-#     print('in json_to_csv')
-#     file_path = os.getenv('SCAN_REPORT_FILE_PATH')
-#     current_time = datetime.datetime.now().strftime('%Y%m%d%H%M%S')
-#     filename=f'{request.user.username}_{current_time}.csv'
-#     # Get the result list from the data
-#     print(f'filename {filename}')
-#     print(type(data))
-#
-#     # with open(filename, "w", newline="") as f:
-#     #     my_dict = data[0]
-#     #     w = csv.DictWriter(f, my_dict.keys())
-#     #     print(w)
-#     #     w.writeheader()
-#     #     w.writerow(my_dict)
-#
-#     with open(filename, 'w') as f:
-#         my_dict = data[0]
-#         w = csv.writer(sys.stderr)  # for testing logic
-#         # w = csv.writer(f) # final implementation after logic is verified
-#         # print(my_dict.keys())
-#         # print(my_dict.values())
-#         # for item in my_dict.values():
-#         #     print(f'----------{item}*************')
-#         w.writerow(my_dict.keys())
-#         w.writerow(my_dict.values())
-#
-#     return True
+
+
+def zap_flattened_json_to_pdf(request, alert_results, url, output_dir="./scan_reports"):
+    """
+    Generate a PDF report from ZAP scan results.
+    """
+    timestamp = int(time.time())
+    username = request.user.username
+    email = request.user.email
+
+    current_time = datetime.datetime.now().strftime('%Y%m%d%H%M%S')
+    filename = f'{output_dir}/{request.user.username}_{current_time}.pdf'
+
+    # Setup PDF document
+    doc = SimpleDocTemplate(filename, pagesize=A4)
+    styles = getSampleStyleSheet()
+    story = []
+
+    # Title
+    story.append(Paragraph(f"Vulnerability Report", styles['Title']))
+    story.append(Spacer(1, 12))
+
+    # Metadata
+    story.append(Paragraph(f"<b>Target URL:</b> {url}", styles['Normal']))
+    story.append(Paragraph(f"<b>Generated for:</b> {username} ({email})", styles['Normal']))
+    story.append(Paragraph(f"<b>Generated at:</b> {time.ctime(timestamp)}", styles['Normal']))
+    story.append(Spacer(1, 20))
+
+    # Table headers
+    data = [["Risk", "Alert", "URL", "Description"]]
+
+    # Add rows for each vulnerability
+    for alert in alert_results:
+        risk = alert.get("risk", "N/A")
+        alert_name = alert.get("alert", "N/A")
+        target_url = alert.get("url", "N/A")
+        desc = alert.get("description", "N/A")
+
+        data.append([risk, alert_name, target_url, desc])
+
+    # Create table
+    table = Table(data, colWidths=[80, 120, 150, 150])
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.grey),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.whitesmoke),
+        ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("BOTTOMPADDING", (0, 0), (-1, 0), 12),
+        ("BACKGROUND", (0, 1), (-1, -1), colors.beige),
+        ("GRID", (0, 0), (-1, -1), 1, colors.black),
+    ]))
+
+    story.append(table)
+
+    # Build PDF
+    doc.build(story)
+
+    return filename
